@@ -1,0 +1,43 @@
+plugins { id 'net.neoforged.moddev' }
+base { archivesName = 'pinklib-common' }
+sourceSets {
+    client {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    clientImplementation.extendsFrom implementation
+    clientRuntimeOnly.extendsFrom runtimeOnly
+}
+neoForge {
+    enable {
+        neoFormVersion = rootProject.neoform_version
+        disableRecompilation = true
+    }
+    addModdingDependenciesTo sourceSets.client
+}
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+    testImplementation 'com.google.code.gson:gson:2.11.0'
+}
+tasks.named('test') { useJUnitPlatform() }
+tasks.named('jar') { from sourceSets.client.output }
+tasks.named('sourcesJar') { from sourceSets.client.allSource }
+tasks.register('checkSourceBoundaries') {
+    inputs.files(sourceSets.main.allJava, sourceSets.client.allJava)
+    doLast {
+        sourceSets.main.allJava.each { file ->
+            if (file.text =~ /(?m)^import (net\.minecraft\.client\.|org\.lwjgl\.)/) {
+                throw new GradleException("Client dependency in common main: ${file}")
+            }
+        }
+        (sourceSets.main.allJava + sourceSets.client.allJava).each { file ->
+            if (file.text =~ /(?m)^import (net\.fabricmc\.|net\.neoforged\.|net\.minecraftforge\.)/) {
+                throw new GradleException("Loader dependency in common: ${file}")
+            }
+        }
+    }
+}
+tasks.named('check') { dependsOn 'checkSourceBoundaries' }

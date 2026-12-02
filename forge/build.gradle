@@ -1,0 +1,69 @@
+plugins { id 'net.minecraftforge.gradle' }
+base { archivesName = 'pinklib-forge' }
+evaluationDependsOn(':common')
+def shared = project(':common').sourceSets
+
+tasks.named('compileJava', JavaCompile) {
+    source shared.main.java, shared.client.java
+}
+tasks.named('processResources') {
+    from shared.main.resources, shared.client.resources
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') { expand version: project.version }
+}
+tasks.named('sourcesJar') { from shared.main.allSource, shared.client.allSource }
+
+minecraft {
+    runs {
+        configureEach {
+            workingDir = layout.buildDirectory.dir("run/${name}")
+            systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+        }
+        register('client')
+        register('server') { args '--nogui' }
+    }
+}
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+}
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${rootProject.forge_version}")
+}
+
+// Forge discovers development mods from a single directory per source set.
+sourceSets.main.output.resourcesDir = sourceSets.main.java.destinationDirectory.get().asFile
+
+// Smoke sources are attached only to explicitly requested disposable launches.
+sourceSets {
+    smoke {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+if (providers.gradleProperty('forgeSmoke').isPresent()) {
+    sourceSets.smoke.output.resourcesDir = sourceSets.smoke.java.destinationDirectory.get().asFile
+    sourceSets.main.runtimeClasspath += sourceSets.smoke.output
+    ['client', 'server'].each { side ->
+        tasks.matching { it.name == "run${side.capitalize()}" }.configureEach {
+            dependsOn 'smokeClasses'
+            timeout = java.time.Duration.ofMinutes(4)
+            doFirst {
+                def directory = layout.buildDirectory.dir("run/${side}").get().asFile
+                directory.mkdirs()
+                delete new File(directory, 'smoke-passed.txt')
+                if (side == 'server') {
+                    new File(directory, 'eula.txt').text = 'eula=true\n'
+                    new File(directory, 'server.properties').text = 'online-mode=false\nserver-ip=127.0.0.1\nserver-port=25596\nview-distance=2\nsimulation-distance=2\n'
+                } else {
+                    new File(directory, 'options.txt').text = 'onboardAccessibility:false\npauseOnLostFocus:false\nmaxFps:60\n'
+                }
+            }
+            doLast {
+                def result = layout.buildDirectory.file("run/${side}/smoke-passed.txt").get().asFile
+                if (!result.isFile()) throw new GradleException("PinkLib ${side} smoke checks did not complete")
+            }
+        }
+    }
+}

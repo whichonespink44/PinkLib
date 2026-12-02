@@ -1,0 +1,17 @@
+{
+	"schemaVersion": 1,
+	"id": "pinklib",
+	"version": "${version}",
+	"name": "PinkLib",
+	"description": "Shared foundations for Fabric mods by WhichOnesPink.",
+	"authors": [
+		"WhichOnesPink"
+	],
+	"license": "GPL-3.0-only",
+	"environment": "*",
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~26.2",
+		"java": ">=25"
+	}
+}

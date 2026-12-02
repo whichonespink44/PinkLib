@@ -1,0 +1,38 @@
+plugins {
+    id 'base'
+    id 'net.minecraftforge.gradle' version '7.0.17' apply false
+    id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+    id 'net.neoforged.moddev' version "${moddev_version}" apply false
+}
+subprojects {
+    apply plugin: 'java-library'
+    group = rootProject.maven_group
+    version = rootProject.mod_version
+    repositories { mavenCentral() }
+    java { toolchain.languageVersion = JavaLanguageVersion.of(25); withSourcesJar() }
+    tasks.withType(JavaCompile).configureEach { options.release = 25 }
+    tasks.withType(Jar).configureEach {
+        from(rootProject.file('LICENSE'))
+    }
+    tasks.withType(AbstractArchiveTask).configureEach {
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+        archiveVersion = "${rootProject.mod_version}-mc${rootProject.minecraft_version}"
+        archiveFileName = archiveClassifier.map { classifier ->
+            def suffix = classifier.isEmpty() ? '' : "-${classifier}"
+            return "PinkLib-${rootProject.minecraft_version}-${rootProject.mod_version}-${project.name}${suffix}.${archiveExtension.get()}"
+        }
+    }
+}
+tasks.named('build') { dependsOn ':common:build', ':fabric:build', ':neoforge:build', ':forge:build' }
+tasks.named('check') { dependsOn ':common:check', ':fabric:check', ':neoforge:check', ':forge:check' }
+tasks.named('clean') { dependsOn ':common:clean', ':fabric:clean', ':neoforge:clean', ':forge:clean' }
+tasks.register('test') { dependsOn ':common:test' }
+tasks.register('stageRelease', Sync) {
+    dependsOn 'build'
+    into layout.buildDirectory.dir("releases/${minecraft_version}-${mod_version}")
+    ['common', 'fabric', 'neoforge', 'forge'].each { module ->
+        from project(":${module}").tasks.named('jar')
+        from project(":${module}").tasks.named('sourcesJar')
+    }
+}

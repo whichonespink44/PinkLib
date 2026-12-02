@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[65,)"
+license="GPL-3.0-only"
+[[mods]]
+modId="pinklib_smoke"
+version="1"
+displayName="PinkLib smoke checks"

@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="GPL-3.0-only"
+
+[[mods]]
+modId="pinklib"
+version="${version}"
+displayName="PinkLib"
+authors="WhichOnesPink"
+description='''Shared foundations for Minecraft mods by WhichOnesPink.'''
+
+[[dependencies.pinklib]]
+modId="neoforge"
+type="required"
+versionRange="[26.2.0.90,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.pinklib]]
+modId="minecraft"
+type="required"
+versionRange="[26.2,26.3)"
+ordering="NONE"
+side="BOTH"

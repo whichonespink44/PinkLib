@@ -1,0 +1,57 @@
+# Gradle and generated output (at any module depth).
+.gradle/
+.kotlin/
+build/
+out/
+bin/
+*.class
+
+# Local IDE configuration; regenerate it from Gradle.
+.idea/
+.vscode/
+.fleet/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+
+# Development game instances and scratch/internal working material.
+run/
+runs/
+run-*/
+tmp/
+/internal/
+/.local/
+
+# Machine-specific settings and local secrets; keep templates versionable.
+local.properties
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Accidental game output in the repository root. Runtime directories above
+# cover module instances without hiding legitimate resource-pack source files.
+/logs/
+/crash-reports/
+/saves/
+/screenshots/
+/resourcepacks/
+/shaderpacks/
+/options.txt
+/servers.dat
+/servers.dat_old
+/usercache.json
+/eula.txt
+/server.properties
+hs_err_pid*
+replay_pid*
+*.log
+*.hprof
+
+# Operating-system files.
+.DS_Store
+Thumbs.db
+desktop.ini

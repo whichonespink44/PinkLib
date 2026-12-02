@@ -1,0 +1,49 @@
+plugins { id 'net.neoforged.moddev' }
+base { archivesName = 'pinklib-neoforge' }
+sourceSets {
+    client {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    clientImplementation.extendsFrom implementation
+    clientRuntimeOnly.extendsFrom runtimeOnly
+}
+neoForge {
+    enable {
+        version = rootProject.neoforge_version
+        disableRecompilation = true
+    }
+    addModdingDependenciesTo sourceSets.client
+    mods { pinklib { sourceSet sourceSets.main; sourceSet sourceSets.client } }
+    runs {
+        client {
+            client()
+            sourceSet = sourceSets.client
+            gameDirectory = file('run/client')
+        }
+        server { server(); gameDirectory = file('run/server') }
+    }
+}
+tasks.named('jar') { from sourceSets.client.output }
+tasks.named('sourcesJar') { from sourceSets.client.allSource }
+// Common owns the IDE roots; loader tasks compile and package its sources.
+evaluationDependsOn(':common')
+def shared = project(':common').sourceSets
+['main', 'client'].each { name ->
+    def local = sourceSets.getByName(name)
+    def common = shared.getByName(name)
+    tasks.named(local.compileJavaTaskName, JavaCompile) { source(common.java) }
+    tasks.named(local.processResourcesTaskName, ProcessResources) { from(common.resources) }
+}
+dependencies {
+    compileOnly shared.main.output
+    clientCompileOnly shared.client.output
+}
+tasks.named('sourcesJar') { from shared.main.allSource, shared.client.allSource }
+
+tasks.named('processResources') {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') { expand version: project.version }
+}

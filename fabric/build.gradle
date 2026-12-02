@@ -1,0 +1,33 @@
+plugins { id 'net.fabricmc.fabric-loom' }
+base { archivesName = 'pinklib-fabric' }
+loom {
+    splitEnvironmentSourceSets()
+    mods { pinklib { sourceSet sourceSets.main; sourceSet sourceSets.client } }
+    runs {
+        client { runDir 'run/client'; ideConfigGenerated true }
+        server { runDir 'run/server'; ideConfigGenerated true }
+    }
+}
+dependencies {
+    minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+}
+// Common owns the IDE roots; loader tasks compile and package its sources.
+evaluationDependsOn(':common')
+def shared = project(':common').sourceSets
+['main', 'client'].each { name ->
+    def local = sourceSets.getByName(name)
+    def common = shared.getByName(name)
+    tasks.named(local.compileJavaTaskName, JavaCompile) { source(common.java) }
+    tasks.named(local.processResourcesTaskName, ProcessResources) { from(common.resources) }
+}
+dependencies {
+    compileOnly shared.main.output
+    clientCompileOnly shared.client.output
+}
+tasks.named('sourcesJar') { from shared.main.allSource, shared.client.allSource }
+
+tasks.named('processResources') {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand version: project.version }
+}
